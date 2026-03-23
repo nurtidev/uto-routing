@@ -9,6 +9,14 @@ Algorithm:
      is within max_detour_ratio, maximising distance savings.
 3. Repeat until no beneficial merges remain.
 4. Compute savings vs single-task baseline.
+
+Scalability note:
+  The greedy merge loop is O(N²) per iteration and O(N³) worst-case overall,
+  where N is the number of tasks. This is acceptable for N ≤ ~200 (hackathon
+  scale: 120 orders). For larger N, consider hierarchical agglomerative
+  clustering (scipy.cluster.hierarchy) or a DBSCAN-based spatial pre-grouping
+  to reduce the candidate pair count before running the merge phase.
+  TODO: replace with spatial index pre-filter when N > 500.
 """
 from __future__ import annotations
 

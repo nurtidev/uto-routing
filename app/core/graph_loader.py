@@ -14,6 +14,7 @@ Lifecycle:
 
 from __future__ import annotations
 
+import asyncio
 import logging
 from dataclasses import dataclass, field
 from typing import Optional
@@ -69,6 +70,15 @@ class GraphData:
 # ---------------------------------------------------------------------------
 
 _graph_data: Optional[GraphData] = None
+_load_lock: Optional[asyncio.Lock] = None
+
+
+def _get_load_lock() -> asyncio.Lock:
+    """Return (or lazily create) the module-level load lock."""
+    global _load_lock
+    if _load_lock is None:
+        _load_lock = asyncio.Lock()
+    return _load_lock
 
 
 # ---------------------------------------------------------------------------
@@ -92,115 +102,123 @@ async def load_graph(session: AsyncSession) -> GraphData:
         logger.debug("Graph already cached — skipping DB load.")
         return _graph_data
 
-    logger.info("Loading road graph from database …")
+    async with _get_load_lock():
+        # Double-check inside the lock: another coroutine may have loaded it
+        # while this one was waiting to acquire the lock.
+        if _graph_data is not None:
+            logger.debug("Graph loaded by concurrent caller — reusing cache.")
+            return _graph_data
 
-    # ------------------------------------------------------------------
-    # 1. Fetch nodes
-    # ------------------------------------------------------------------
-    nodes_result = await session.execute(
-        text('SELECT node_id, lon, lat FROM "references".road_nodes ORDER BY node_id')
-    )
-    node_rows = nodes_result.fetchall()
+        logger.info("Loading road graph from database …")
 
-    if not node_rows:
-        raise RuntimeError(
-            "references.road_nodes is empty — cannot build graph. "
-            "Make sure the database is populated before starting the service."
+        # ------------------------------------------------------------------
+        # 1. Fetch nodes
+        # ------------------------------------------------------------------
+        nodes_result = await session.execute(
+            text('SELECT node_id, lon, lat FROM "references".road_nodes ORDER BY node_id')
+        )
+        node_rows = nodes_result.fetchall()
+
+        if not node_rows:
+            raise RuntimeError(
+                "references.road_nodes is empty — cannot build graph. "
+                "Make sure the database is populated before starting the service."
+            )
+
+        # ------------------------------------------------------------------
+        # 2. Fetch edges
+        # ------------------------------------------------------------------
+        edges_result = await session.execute(
+            text('SELECT source, target, weight FROM "references".road_edges')
+        )
+        edge_rows = edges_result.fetchall()
+
+        logger.info(
+            "Fetched %d nodes and %d edges from DB.", len(node_rows), len(edge_rows)
         )
 
-    # ------------------------------------------------------------------
-    # 2. Fetch edges
-    # ------------------------------------------------------------------
-    edges_result = await session.execute(
-        text('SELECT source, target, weight FROM "references".road_edges')
-    )
-    edge_rows = edges_result.fetchall()
+        # ------------------------------------------------------------------
+        # 3. Build NetworkX directed graph
+        # ------------------------------------------------------------------
+        G = nx.DiGraph()
 
-    logger.info(
-        "Fetched %d nodes and %d edges from DB.", len(node_rows), len(edge_rows)
-    )
+        node_ids_list: list[int] = []
+        coords_list: list[list[float]] = []
 
-    # ------------------------------------------------------------------
-    # 3. Build NetworkX directed graph
-    # ------------------------------------------------------------------
-    G = nx.DiGraph()
+        for node_id, lon, lat in node_rows:
+            nid = int(node_id)
+            flon, flat = float(lon), float(lat)
+            G.add_node(nid, lon=flon, lat=flat)
+            node_ids_list.append(nid)
+            coords_list.append([flon, flat])
 
-    node_ids_list: list[int] = []
-    coords_list: list[list[float]] = []
+        skipped_edges = 0
+        for source, target, weight in edge_rows:
+            src, tgt = int(source), int(target)
+            w = float(weight)
+            if src not in G or tgt not in G:
+                # Guard against dangling edges referencing unknown nodes
+                skipped_edges += 1
+                continue
+            G.add_edge(src, tgt, weight=w)
 
-    for node_id, lon, lat in node_rows:
-        nid = int(node_id)
-        flon, flat = float(lon), float(lat)
-        G.add_node(nid, lon=flon, lat=flat)
-        node_ids_list.append(nid)
-        coords_list.append([flon, flat])
+        if skipped_edges:
+            logger.warning(
+                "Skipped %d edges with unknown source/target nodes.", skipped_edges
+            )
 
-    skipped_edges = 0
-    for source, target, weight in edge_rows:
-        src, tgt = int(source), int(target)
-        w = float(weight)
-        if src not in G or tgt not in G:
-            # Guard against dangling edges referencing unknown nodes
-            skipped_edges += 1
-            continue
-        G.add_edge(src, tgt, weight=w)
+        # ------------------------------------------------------------------
+        # 4. Analyse weakly connected components
+        # ------------------------------------------------------------------
+        wccs = sorted(nx.weakly_connected_components(G), key=len, reverse=True)
+        largest_wcc = frozenset(wccs[0]) if wccs else frozenset()
 
-    if skipped_edges:
-        logger.warning(
-            "Skipped %d edges with unknown source/target nodes.", skipped_edges
+        if len(wccs) == 1:
+            logger.info("Graph is fully connected (1 weakly connected component).")
+        else:
+            isolated = sum(1 for c in wccs if len(c) == 1)
+            small = [c for c in wccs[1:] if len(c) > 1]
+            logger.warning(
+                "Graph has %d weakly connected components. "
+                "Largest: %d nodes. Small components (size ≥ 2): %d. Isolated nodes: %d. "
+                "Routing across disconnected components will use undirected fallback.",
+                len(wccs), len(largest_wcc), len(small), isolated,
+            )
+            if small:
+                sizes = sorted((len(c) for c in small), reverse=True)
+                logger.warning("Small component sizes: %s", sizes[:10])
+
+        # ------------------------------------------------------------------
+        # 5. Build numpy arrays + KD-Tree
+        # ------------------------------------------------------------------
+        node_ids_arr = np.array(node_ids_list, dtype=np.int64)
+        coords_arr = np.array(coords_list, dtype=np.float64)  # shape (N, 2): [lon, lat]
+
+        kdtree = KDTree(coords_arr)
+
+        # Reverse index for O(1) node_id → array-index lookups
+        node_index: dict[int, int] = {
+            int(nid): idx for idx, nid in enumerate(node_ids_arr)
+        }
+
+        # ------------------------------------------------------------------
+        # 6. Cache & return
+        # ------------------------------------------------------------------
+        _graph_data = GraphData(
+            graph=G,
+            kdtree=kdtree,
+            node_ids=node_ids_arr,
+            node_coords=coords_arr,
+            node_index=node_index,
+            largest_wcc_nodes=largest_wcc,
         )
 
-    # ------------------------------------------------------------------
-    # 4. Analyse weakly connected components
-    # ------------------------------------------------------------------
-    wccs = sorted(nx.weakly_connected_components(G), key=len, reverse=True)
-    largest_wcc = frozenset(wccs[0]) if wccs else frozenset()
-
-    if len(wccs) == 1:
-        logger.info("Graph is fully connected (1 weakly connected component).")
-    else:
-        isolated = sum(1 for c in wccs if len(c) == 1)
-        small = [c for c in wccs[1:] if len(c) > 1]
-        logger.warning(
-            "Graph has %d weakly connected components. "
-            "Largest: %d nodes. Small components (size ≥ 2): %d. Isolated nodes: %d. "
-            "Routing across disconnected components will use undirected fallback.",
-            len(wccs), len(largest_wcc), len(small), isolated,
+        logger.info(
+            "Graph ready: %d nodes, %d edges.",
+            _graph_data.node_count,
+            _graph_data.edge_count,
         )
-        if small:
-            sizes = sorted((len(c) for c in small), reverse=True)
-            logger.warning("Small component sizes: %s", sizes[:10])
 
-    # ------------------------------------------------------------------
-    # 5. Build numpy arrays + KD-Tree
-    # ------------------------------------------------------------------
-    node_ids_arr = np.array(node_ids_list, dtype=np.int64)
-    coords_arr = np.array(coords_list, dtype=np.float64)  # shape (N, 2): [lon, lat]
-
-    kdtree = KDTree(coords_arr)
-
-    # Reverse index for O(1) node_id → array-index lookups
-    node_index: dict[int, int] = {
-        int(nid): idx for idx, nid in enumerate(node_ids_arr)
-    }
-
-    # ------------------------------------------------------------------
-    # 6. Cache & return
-    # ------------------------------------------------------------------
-    _graph_data = GraphData(
-        graph=G,
-        kdtree=kdtree,
-        node_ids=node_ids_arr,
-        node_coords=coords_arr,
-        node_index=node_index,
-        largest_wcc_nodes=largest_wcc,
-    )
-
-    logger.info(
-        "Graph ready: %d nodes, %d edges.",
-        _graph_data.node_count,
-        _graph_data.edge_count,
-    )
     return _graph_data
 
 
@@ -268,5 +286,6 @@ def snap_to_node_with_distance(lon: float, lat: float) -> tuple[int, float]:
 
 def reset_graph() -> None:
     """Clear the cached graph (mainly for testing purposes)."""
-    global _graph_data
+    global _graph_data, _load_lock
     _graph_data = None
+    _load_lock = None

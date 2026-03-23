@@ -7,6 +7,7 @@ Also returns a greedy-baseline solution for comparison (Scenario 2 demo).
 """
 from __future__ import annotations
 
+import asyncio
 import logging
 import math
 from datetime import datetime
@@ -22,6 +23,10 @@ from app.models.responses import ErrorResponse
 logger = logging.getLogger(__name__)
 
 router = APIRouter(prefix="/api", tags=["batch"])
+
+# Limit concurrent OR-Tools solver runs to avoid CPU/memory exhaustion.
+# Each solve_batch can run for up to time_limit_seconds (default 30s).
+_batch_semaphore = asyncio.Semaphore(2)
 
 
 # ── Request / Response schemas ─────────────────────────────────────────────
@@ -184,11 +189,17 @@ async def batch_optimize(
             penalty=_priority_penalty(row["priority"]),
         ))
 
-    # ── 7. Run optimizer ───────────────────────────────────────────
-    solution = solve_batch(
-        vehicles_in, tasks_in, dist_matrix, time_matrix,
-        time_limit_seconds=body.time_limit_seconds,
-    )
+    # ── 7. Run optimizer (rate-limited: max 2 concurrent solves) ──
+    # solve_batch is CPU-bound and blocks the event loop; the semaphore
+    # prevents more than 2 requests from running the solver simultaneously.
+    # For full async isolation consider run_in_executor (future improvement).
+    if not _batch_semaphore._value:  # noqa: SLF001
+        logger.warning("batch_optimize: semaphore saturated, request will wait")
+    async with _batch_semaphore:
+        solution = solve_batch(
+            vehicles_in, tasks_in, dist_matrix, time_matrix,
+            time_limit_seconds=body.time_limit_seconds,
+        )
 
     vehicle_name_map = {v.wialon_id: v.name for v in fleet.vehicles}
 

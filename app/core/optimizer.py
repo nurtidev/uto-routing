@@ -366,10 +366,17 @@ def _extract_solution(
     }
     solver_status = status_map.get(routing.status(), "unknown")
 
-    logger.info(
-        "OR-Tools solution: status=%s, routes=%d, unassigned=%d, dist=%.1f km",
-        solver_status, len(routes), len(unassigned), total_distance_m / 1000,
-    )
+    if solver_status in ("infeasible", "timeout", "invalid", "not_solved", "unknown"):
+        logger.warning(
+            "OR-Tools solver finished with non-optimal status: %s "
+            "(routes=%d, unassigned=%d, dist=%.1f km)",
+            solver_status, len(routes), len(unassigned), total_distance_m / 1000,
+        )
+    else:
+        logger.info(
+            "OR-Tools solution: status=%s, routes=%d, unassigned=%d, dist=%.1f km",
+            solver_status, len(routes), len(unassigned), total_distance_m / 1000,
+        )
 
     return BatchSolution(
         routes=routes,

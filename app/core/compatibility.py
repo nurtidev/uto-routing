@@ -47,7 +47,13 @@ _NORMALISED: dict[str, list[str]] = {
 def get_vehicle_skills(vehicle_name: str) -> list[str]:
     """
     Return list of task_types the vehicle can perform based on its name.
-    Empty list → no restriction (compatible with all task types).
+
+    Returns:
+        Non-empty list of task_type slugs if the vehicle name matches known
+        patterns. **Empty list** means the vehicle is *universal* — it did
+        not match any known specialisation pattern and is treated as
+        compatible with all task types (open-fleet assumption).
+        Use ``is_universal_vehicle()`` for an explicit check.
     """
     name_upper = (vehicle_name or "").upper()
     skills: list[str] = []
@@ -61,15 +67,20 @@ def get_vehicle_skills(vehicle_name: str) -> list[str]:
     return skills
 
 
+def is_universal_vehicle(vehicle_name: str) -> bool:
+    """Return True if the vehicle matched no known patterns and is general-purpose."""
+    return len(get_vehicle_skills(vehicle_name)) == 0
+
+
 def is_vehicle_compatible(vehicle_name: str, task_type: str | None) -> bool:
     """
     Quick check: can this vehicle (by name) perform the given task_type?
-    Returns True if task_type is None, or vehicle has no skill restrictions,
-    or the vehicle explicitly matches the task_type.
+    Returns True if task_type is None, or vehicle is universal (no known
+    specialisation), or the vehicle explicitly matches the task_type.
     """
     if not task_type:
         return True
     skills = get_vehicle_skills(vehicle_name)
     if not skills:
-        return True  # unrecognised vehicle → general-purpose
+        return True  # universal vehicle — no pattern matched → all tasks allowed
     return task_type.lower() in skills

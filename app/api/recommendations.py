@@ -7,6 +7,7 @@ Also returns a naive baseline (nearest free vehicle) for comparison.
 """
 from __future__ import annotations
 
+import asyncio
 import logging
 import math
 
@@ -95,10 +96,10 @@ async def recommendations(
         task_type=body.task_type,
     )
 
-    # 7. Build response (top-3) with LLM-generated reasons
-    units: list[VehicleCandidate] = []
-    for vehicle, score_info in ranked[:3]:
-        reason = await generate_reason(
+    # 7. Build response (top-3) with LLM-generated reasons (parallel calls)
+    top3 = ranked[:3]
+    reasons = await asyncio.gather(*[
+        generate_reason(
             vehicle_name=vehicle.name,
             score=score_info["score"],
             distance_km=score_info["distance_km"],
@@ -108,6 +109,11 @@ async def recommendations(
             task_priority=body.priority,
             task_type=body.task_type,
         )
+        for vehicle, score_info in top3
+    ])
+
+    units: list[VehicleCandidate] = []
+    for (vehicle, score_info), reason in zip(top3, reasons):
         # Use road-graph node coords for routing (Wialon coords may be offset)
         node_coords = graph_svc.node_coords_by_id(vehicle.start_node)
         display_lon = node_coords[0] if node_coords else vehicle.pos_lon

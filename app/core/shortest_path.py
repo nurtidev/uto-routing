@@ -106,6 +106,7 @@ def batch_distances(
     graph: nx.DiGraph,
     sources: list[NodeId],
     targets: list[NodeId],
+    cutoff_m: Optional[float] = None,
 ) -> DistanceMatrix:
     """Compute shortest distances from each source to each target.
 
@@ -114,10 +115,15 @@ def batch_distances(
     when N_sources << N_nodes (typical in VRP: ~tens of vehicles).
 
     Args:
-        graph:   Road network graph.
-        sources: Source node IDs (e.g., current vehicle positions).
-                 Duplicates are collapsed — each unique source runs once.
-        targets: Target node IDs (e.g., task destination nodes).
+        graph:    Road network graph.
+        sources:  Source node IDs (e.g., current vehicle positions).
+                  Duplicates are collapsed — each unique source runs once.
+        targets:  Target node IDs (e.g., task destination nodes).
+        cutoff_m: Optional maximum distance in metres. Nodes further than
+                  this from a given source are skipped by Dijkstra, which
+                  can significantly speed up queries on large graphs when
+                  sources and targets are geographically clustered.
+                  Pairs beyond cutoff will have distance math.inf.
 
     Returns:
         Dict {(source_node, target_node): distance_meters}.
@@ -150,7 +156,9 @@ def batch_distances(
         try:
             # Single Dijkstra pass from src → distances to all reachable nodes
             raw: dict[NodeId, float] = dict(
-                nx.single_source_dijkstra_path_length(graph, src, weight="weight")
+                nx.single_source_dijkstra_path_length(
+                    graph, src, cutoff=cutoff_m, weight="weight"
+                )
             )
         except nx.NetworkXError as exc:
             logger.warning("Dijkstra error from node %d: %s", src, exc)
@@ -162,7 +170,9 @@ def batch_distances(
             ugraph = _get_undirected(graph)
             try:
                 raw_u: dict[NodeId, float] = dict(
-                    nx.single_source_dijkstra_path_length(ugraph, src, weight="weight")
+                    nx.single_source_dijkstra_path_length(
+                        ugraph, src, cutoff=cutoff_m, weight="weight"
+                    )
                 )
                 recovered = {t: raw_u[t] for t in missing_targets if t in raw_u}
                 if recovered:

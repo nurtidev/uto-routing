@@ -92,7 +92,7 @@ async def resolve_well_uwi(db: AsyncSession, well_desc: str) -> Optional[str]:
     Strategy:
       1. Exact match on well_name.
       2. Prefix match: G_XXXX or XXXX (numeric part before '/').
-      3. Fuzzy match via difflib.SequenceMatcher across candidate wells (ratio ≥ 0.60).
+      3. Fuzzy match via difflib.SequenceMatcher across candidate wells (ratio ≥ 0.85).
       4. Returns None if all strategies fail.
     """
     if well_desc in _well_uwi_cache:
@@ -150,7 +150,7 @@ async def resolve_well_uwi(db: AsyncSession, well_desc: str) -> Optional[str]:
                     best_ratio = ratio
                     best_uwi = uwi
 
-            if best_ratio >= 0.60 and best_uwi:
+            if best_ratio >= 0.85 and best_uwi:
                 logger.info(
                     "Well '%s' fuzzy-matched → uwi=%s (ratio=%.2f)",
                     well_desc, best_uwi, best_ratio,

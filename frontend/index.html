@@ -8,6 +8,8 @@
 
   <!-- Leaflet CSS -->
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <!-- Chart.js -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
   <style>
     * {
       box-sizing: border-box;
@@ -26,7 +28,7 @@
 
     /* ── Sidebar ── */
     #sidebar {
-      width: 380px;
+      width: 390px;
       min-width: 320px;
       background: #16213e;
       display: flex;
@@ -63,9 +65,7 @@
       margin-bottom: 4px;
     }
 
-    input,
-    select,
-    textarea {
+    input, select, textarea {
       width: 100%;
       background: #0f3460;
       border: 1px solid #1a4a80;
@@ -76,8 +76,7 @@
       outline: none;
     }
 
-    input:focus,
-    select:focus {
+    input:focus, select:focus {
       border-color: #e94560;
     }
 
@@ -90,17 +89,17 @@
       font-size: 13px;
       font-weight: 600;
       width: calc(100% - 32px);
-      transition: background 0.2s;
+      transition: background 0.2s, transform 0.1s;
     }
+
+    .btn:active { transform: scale(0.98); }
 
     .btn-primary {
       background: #e94560;
       color: #fff;
     }
 
-    .btn-primary:hover {
-      background: #c73652;
-    }
+    .btn-primary:hover { background: #c73652; }
 
     .btn-secondary {
       background: #0f3460;
@@ -108,8 +107,16 @@
       border: 1px solid #1a4a80;
     }
 
-    .btn-secondary:hover {
-      background: #1a4a80;
+    .btn-secondary:hover { background: #1a4a80; }
+
+    .btn-accent {
+      background: linear-gradient(135deg, #0e5c45, #0a4a6e);
+      color: #64ffda;
+      border: 1px solid #0e5c45;
+    }
+
+    .btn-accent:hover {
+      background: linear-gradient(135deg, #12704f, #0f5c8a);
     }
 
     .status {
@@ -139,9 +146,7 @@
     }
 
     /* ── Results panel ── */
-    #results {
-      padding: 0 16px 16px;
-    }
+    #results { padding: 0 16px 16px; }
 
     .unit-card {
       background: #0f3460;
@@ -150,12 +155,12 @@
       padding: 10px 12px;
       margin-bottom: 8px;
       cursor: pointer;
-      transition: border-color 0.15s;
+      transition: border-color 0.15s, box-shadow 0.15s;
     }
 
-    .unit-card:hover,
-    .unit-card.active {
+    .unit-card:hover, .unit-card.active {
       border-color: #e94560;
+      box-shadow: 0 0 0 2px rgba(233, 69, 96, 0.15);
     }
 
     .unit-name {
@@ -172,9 +177,7 @@
       color: #8892b0;
     }
 
-    .unit-meta span {
-      white-space: nowrap;
-    }
+    .unit-meta span { white-space: nowrap; }
 
     .badge {
       display: inline-block;
@@ -185,10 +188,7 @@
       margin-left: 4px;
     }
 
-    .badge-score {
-      background: #e94560;
-      color: #fff;
-    }
+    .badge-score { background: #e94560; color: #fff; }
 
     .unit-reason {
       font-size: 11px;
@@ -223,14 +223,8 @@
       gap: 6px;
     }
 
-    #baseline-card .baseline-name {
-      color: #ccd6f6;
-      font-weight: 600;
-    }
-
-    #baseline-card .baseline-meta {
-      color: #8892b0;
-    }
+    #baseline-card .baseline-name { color: #ccd6f6; font-weight: 600; }
+    #baseline-card .baseline-meta { color: #8892b0; }
 
     .saving-badge {
       background: #0a3d2e;
@@ -271,15 +265,12 @@
       color: #64ffda;
     }
 
-    #savings-panel p {
-      color: #8892b0;
-      margin-top: 4px;
-    }
+    #savings-panel p { color: #8892b0; margin-top: 4px; }
 
     /* ── KPI Dashboard bar ── */
     #kpi-bar {
       display: grid;
-      grid-template-columns: 1fr 1fr;
+      grid-template-columns: 1fr 1fr 1fr;
       gap: 6px;
       padding: 10px 16px 4px;
     }
@@ -288,27 +279,76 @@
       background: #0f3460;
       border: 1px solid #1a4a80;
       border-radius: 6px;
-      padding: 8px 10px;
+      padding: 8px 6px;
       text-align: center;
+      position: relative;
+      overflow: hidden;
     }
 
+    .kpi-tile::after {
+      content: '';
+      position: absolute;
+      top: 0; left: 0; right: 0;
+      height: 2px;
+      background: #1a4a80;
+    }
+
+    .kpi-tile.vehicles::after { background: #2ecc71; }
+    .kpi-tile.orders::after  { background: #e94560; }
+    .kpi-tile.sla::after     { background: #2ecc71; }
+    .kpi-tile.savings::after { background: #ffd700; }
+    .kpi-tile.fuel::after    { background: #ff9f43; }
+    .kpi-tile.tenge::after   { background: #a29bfe; }
+
     .kpi-value {
-      font-size: 18px;
+      font-size: 15px;
       font-weight: 700;
       color: #64ffda;
       line-height: 1.2;
     }
 
     .kpi-label {
-      font-size: 9px;
+      font-size: 8px;
       color: #8892b0;
       text-transform: uppercase;
-      letter-spacing: 0.5px;
+      letter-spacing: 0.4px;
       margin-top: 2px;
     }
 
-    .kpi-tile.sla .kpi-value { color: #2ecc71; }
+    .kpi-tile.sla .kpi-value   { color: #2ecc71; }
     .kpi-tile.savings .kpi-value { color: #ffd700; }
+    .kpi-tile.fuel .kpi-value  { color: #ff9f43; }
+    .kpi-tile.tenge .kpi-value { color: #a29bfe; }
+
+    /* Chart row */
+    #kpi-chart-row {
+      padding: 6px 16px 2px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    #fleet-chart-wrap {
+      position: relative;
+      width: 52px;
+      height: 52px;
+      flex-shrink: 0;
+    }
+
+    #fleet-chart-legend {
+      font-size: 10px;
+      color: #8892b0;
+      line-height: 1.7;
+    }
+
+    #fleet-chart-legend span {
+      display: inline-block;
+      width: 8px;
+      height: 8px;
+      border-radius: 2px;
+      margin-right: 4px;
+      vertical-align: middle;
+    }
 
     /* ── Tabs ── */
     .tabs {
@@ -318,12 +358,13 @@
     }
 
     .tab {
-      padding: 8px 14px;
-      font-size: 12px;
+      padding: 8px 10px;
+      font-size: 11px;
       cursor: pointer;
       color: #8892b0;
       border-bottom: 2px solid transparent;
       transition: color 0.15s;
+      white-space: nowrap;
     }
 
     .tab.active {
@@ -331,18 +372,11 @@
       border-bottom-color: #e94560;
     }
 
-    .tab-content {
-      display: none;
-    }
-
-    .tab-content.active {
-      display: block;
-    }
+    .tab-content { display: none; }
+    .tab-content.active { display: block; }
 
     /* ── Map ── */
-    #map {
-      flex: 1;
-    }
+    #map { flex: 1; }
 
     /* Map legend */
     #map-legend {
@@ -366,25 +400,7 @@
       margin-bottom: 4px;
     }
 
-    #map-legend div:last-child {
-      margin-bottom: 0;
-    }
-
-    .legend-dot {
-      width: 10px;
-      height: 10px;
-      border-radius: 50%;
-      border: 2px solid #fff;
-      flex-shrink: 0;
-    }
-
-    .legend-diamond {
-      width: 10px;
-      height: 10px;
-      transform: rotate(45deg);
-      border: 2px solid #fff;
-      flex-shrink: 0;
-    }
+    #map-legend div:last-child { margin-bottom: 0; }
 
     /* Orders dropdown */
     #orders-loading {
@@ -401,11 +417,105 @@
       display: inline-block;
     }
 
-    @keyframes spin {
-      to {
-        transform: rotate(360deg);
-      }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* ── Batch savings panel ── */
+    #batch-savings {
+      margin: 8px 16px;
+      padding: 14px 16px;
+      background: linear-gradient(135deg, #0a3d2e 0%, #0f3460 100%);
+      border: 1px solid #0e5c45;
+      border-radius: 8px;
+      display: none;
+      animation: fadeIn 0.4s ease;
     }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    #batch-savings .save-headline {
+      font-size: 11px;
+      color: #64ffda;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      margin-bottom: 8px;
+    }
+
+    #batch-savings .save-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr;
+      gap: 6px;
+      margin-bottom: 8px;
+    }
+
+    #batch-savings .save-cell {
+      text-align: center;
+    }
+
+    #batch-savings .save-num {
+      font-size: 18px;
+      font-weight: 700;
+    }
+
+    #batch-savings .save-unit {
+      font-size: 9px;
+      color: #8892b0;
+      text-transform: uppercase;
+    }
+
+    #batch-savings .save-bar {
+      height: 3px;
+      background: #0f3460;
+      border-radius: 2px;
+      overflow: hidden;
+      margin-top: 6px;
+    }
+
+    #batch-savings .save-bar-fill {
+      height: 100%;
+      background: linear-gradient(90deg, #64ffda, #2ecc71);
+      border-radius: 2px;
+      width: 0%;
+      transition: width 1.2s ease;
+    }
+
+    /* Batch route list */
+    #batch-route-list {
+      padding: 0 16px 16px;
+      font-size: 11px;
+    }
+
+    .batch-route-item {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 5px 0;
+      border-bottom: 1px solid rgba(255,255,255,0.04);
+    }
+
+    .batch-route-item:last-child { border-bottom: none; }
+
+    .batch-color-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+
+    .batch-vname { color: #ccd6f6; flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .batch-vmeta { color: #8892b0; white-space: nowrap; }
+
+    /* Well clickable hint */
+    .leaflet-popup-content b { color: #64ffda; }
+    .well-fill-hint {
+      margin-top: 4px;
+      font-size: 11px;
+      color: #a29bfe;
+      cursor: pointer;
+    }
+    .well-fill-hint:hover { text-decoration: underline; }
   </style>
 </head>
 
@@ -415,33 +525,60 @@
   <div id="sidebar">
     <h1>ИС УТО · Маршрутизация спецтехники</h1>
 
-    <!-- KPI Dashboard -->
+    <!-- KPI Dashboard — 3 columns -->
     <div id="kpi-bar">
-      <div class="kpi-tile">
+      <div class="kpi-tile vehicles">
         <div class="kpi-value" id="kpi-vehicles">—</div>
-        <div class="kpi-label">Машин / свободно</div>
+        <div class="kpi-label">Машин / своб.</div>
       </div>
-      <div class="kpi-tile">
+      <div class="kpi-tile orders">
         <div class="kpi-value" id="kpi-orders">—</div>
-        <div class="kpi-label">Заявок в смене</div>
+        <div class="kpi-label">Заявок</div>
       </div>
       <div class="kpi-tile sla">
         <div class="kpi-value" id="kpi-sla">—</div>
-        <div class="kpi-label">SLA high-prior.</div>
+        <div class="kpi-label">SLA high</div>
       </div>
       <div class="kpi-tile savings">
         <div class="kpi-value" id="kpi-savings">—</div>
-        <div class="kpi-label">Экономия (км)</div>
+        <div class="kpi-label">Эконом. км</div>
+      </div>
+      <div class="kpi-tile fuel">
+        <div class="kpi-value" id="kpi-fuel">—</div>
+        <div class="kpi-label">Топливо л</div>
+      </div>
+      <div class="kpi-tile tenge">
+        <div class="kpi-value" id="kpi-tenge">—</div>
+        <div class="kpi-label">Тенге ₸</div>
+      </div>
+    </div>
+
+    <!-- Mini donut chart -->
+    <div id="kpi-chart-row">
+      <div id="fleet-chart-wrap">
+        <canvas id="fleet-chart"></canvas>
+      </div>
+      <div id="fleet-chart-legend">
+        <div><span style="background:#2ecc71"></span>Свободна</div>
+        <div><span style="background:#e94560"></span>Занята</div>
+        <div id="manual-hours-hint" style="color:#64ffda;font-size:9px;margin-top:2px;"></div>
+      </div>
+      <div style="flex:1;text-align:right;font-size:10px;color:#8892b0;line-height:1.6;">
+        <div id="kpi-graph-nodes" style="color:#ccd6f6;">—</div>
+        <div>узлов графа</div>
+        <div id="kpi-graph-edges" style="color:#ccd6f6;">—</div>
+        <div>рёбер</div>
       </div>
     </div>
 
     <!-- Demo Scenarios -->
-    <div id="demo-bar" style="padding:8px 16px 4px;">
-      <div style="font-size:10px;color:#8892b0;text-transform:uppercase;letter-spacing:1px;margin-bottom:6px;">Демо-сценарии</div>
-      <div style="display:flex;gap:6px;flex-wrap:wrap;">
+    <div id="demo-bar" style="padding:6px 16px 4px;">
+      <div style="font-size:10px;color:#8892b0;text-transform:uppercase;letter-spacing:1px;margin-bottom:5px;">Демо-сценарии</div>
+      <div style="display:flex;gap:5px;flex-wrap:wrap;">
         <button class="btn btn-secondary" style="margin:0;padding:5px 8px;font-size:11px;width:auto;" onclick="runDemo(1)" title="Сценарий 1: Срочная заявка high-priority">⚡ Срочная</button>
         <button class="btn btn-secondary" style="margin:0;padding:5px 8px;font-size:11px;width:auto;" onclick="runDemo(2)" title="Сценарий 2: Сравнение baseline vs оптимизированный">📊 Сравнение</button>
         <button class="btn btn-secondary" style="margin:0;padding:5px 8px;font-size:11px;width:auto;" onclick="runDemo(3)" title="Сценарий 3: 3 заявки в одном районе — объединение">🔀 Мульти-стоп</button>
+        <button class="btn btn-accent" style="margin:0;padding:5px 8px;font-size:11px;width:auto;" onclick="runDemo(4)" title="Сценарий 4: Пакетное планирование всей смены">🏭 Вся смена</button>
       </div>
     </div>
 
@@ -477,7 +614,7 @@
         </select>
       </div>
       <div class="form-group">
-        <label>UWI скважины</label>
+        <label>UWI скважины <span style="color:#a29bfe;font-size:10px;">(или кликни по скважине на карте)</span></label>
         <input id="rec-uwi" value="JET_4416" placeholder="JET_4416" />
       </div>
       <div class="form-group">
@@ -558,17 +695,44 @@
     <!-- ── Tab: Batch (Смена) ── -->
     <div id="tab-batch" class="tab-content">
       <h2>Пакетное планирование смены</h2>
+      <div style="padding:0 16px 8px;font-size:11px;color:#8892b0;line-height:1.5;">
+        OR-Tools CP-SAT решает задачу маршрутизации для всех заявок смены одновременно,
+        минимизируя суммарный пробег и соблюдая SLA-дедлайны.
+      </div>
       <div class="form-group">
-        <label>Заявки (через запятую или пусто = все)</label>
-        <textarea id="batch-ids" rows="3" placeholder="G000004, G000005 … или пусто для всех"></textarea>
+        <label>Заявки (через запятую или <b style="color:#64ffda">пусто = все</b>)</label>
+        <textarea id="batch-ids" rows="2" placeholder="G000004, G000005 … или оставьте пустым"></textarea>
       </div>
       <div class="form-group">
         <label>Лимит решателя (сек)</label>
         <input id="batch-timelimit" type="number" value="30" min="5" max="120" />
       </div>
-      <button class="btn btn-primary" onclick="runBatch()">Запустить OR-Tools</button>
+      <button class="btn btn-primary" onclick="runBatch()">🚀 Запустить OR-Tools</button>
       <div id="status-batch" class="status"></div>
-      <div id="batch-results" style="padding:0 16px 16px;font-size:12px;"></div>
+
+      <!-- Savings summary after batch -->
+      <div id="batch-savings">
+        <div class="save-headline">📊 Результат оптимизации</div>
+        <div class="save-grid">
+          <div class="save-cell">
+            <div class="save-num" id="bs-km" style="color:#64ffda;">0</div>
+            <div class="save-unit">км пробег</div>
+          </div>
+          <div class="save-cell">
+            <div class="save-num" id="bs-routes" style="color:#ffd700;">0</div>
+            <div class="save-unit">маршрутов</div>
+          </div>
+          <div class="save-cell">
+            <div class="save-num" id="bs-status" style="color:#a29bfe;font-size:12px;">—</div>
+            <div class="save-unit">статус</div>
+          </div>
+        </div>
+        <div style="font-size:10px;color:#8892b0;margin-bottom:4px;">Загрузка алгоритма vs жадный baseline</div>
+        <div class="save-bar"><div class="save-bar-fill" id="bs-bar"></div></div>
+        <div style="font-size:10px;color:#64ffda;text-align:right;margin-top:3px;" id="bs-savings-label"></div>
+      </div>
+
+      <div id="batch-route-list"></div>
     </div>
 
   </div>
@@ -593,7 +757,7 @@
         <rect x="2" y="2" width="6" height="1.5" fill="#64ffda" rx="0.5" />
         <path d="M1.5 7 L8.5 7 L7.5 11 L2.5 11 Z" fill="#64ffda" />
         <ellipse cx="5" cy="13" rx="3.5" ry="1.5" fill="#0d7a5f" stroke="#64ffda" stroke-width="0.5" />
-      </svg> Скважина</div>
+      </svg> Скважина <span style="color:#a29bfe;">(клик → UWI)</span></div>
     <div><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 14" width="10" height="14" style="flex-shrink:0">
         <rect x="4" y="0" width="2" height="7" fill="#ffd700" />
         <rect x="2" y="2" width="6" height="1.5" fill="#ffd700" rx="0.5" />
@@ -610,11 +774,9 @@
       ? 'http://localhost:8000'
       : '';
 
-    // Last resolved well coords (set by getRecommendations, used by showRoute)
     let _wellLon = 0, _wellLat = 0;
-
-    // Orders cache: task_id → order data
     let _ordersCache = {};
+    let _fleetChart = null;
 
     // ─── Map setup ─────────────────────────────────────────────────────────────
     const map = L.map('map').setView([46.65, 55.82], 11);
@@ -624,15 +786,14 @@
       maxZoom: 18,
     }).addTo(map);
 
-    // Layer groups
-    const vehicleLayer = L.layerGroup().addTo(map);  // all vehicles (always visible)
-    const wellLayer = L.layerGroup().addTo(map);   // all wells (always visible)
-    const routeLayer = L.layerGroup().addTo(map);
-    const markerLayer = L.layerGroup().addTo(map);
-    const multiLayer = L.layerGroup().addTo(map);
-    const batchLayer = L.layerGroup().addTo(map);
+    const vehicleLayer = L.layerGroup().addTo(map);
+    const wellLayer    = L.layerGroup().addTo(map);
+    const routeLayer   = L.layerGroup().addTo(map);
+    const markerLayer  = L.layerGroup().addTo(map);
+    const multiLayer   = L.layerGroup().addTo(map);
+    const batchLayer   = L.layerGroup().addTo(map);
 
-    // Icons — SVG для техники и скважины
+    // ─── Icons ─────────────────────────────────────────────────────────────────
     const _truckSvgFree = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 36 26" width="36" height="26">
   <rect x="1" y="8" width="24" height="14" rx="2" fill="#2ecc71" stroke="#fff" stroke-width="1.5"/>
   <rect x="25" y="12" width="10" height="10" rx="1" fill="#2ecc71" stroke="#fff" stroke-width="1.5"/>
@@ -670,32 +831,17 @@
   <ellipse cx="10" cy="26" rx="6" ry="2" fill="#a07800" stroke="#ffd700" stroke-width="1"/>
 </svg>`;
 
-    const iconVehicleFree = L.divIcon({
-      html: _truckSvgFree,
-      iconSize: [36, 26], iconAnchor: [18, 22], className: ''
-    });
-    const iconVehicleBusy = L.divIcon({
-      html: _truckSvgBusy,
-      iconSize: [36, 26], iconAnchor: [18, 22], className: ''
-    });
-    const iconVehicle = iconVehicleFree; // alias for route drawing
-    const iconWellSmall = L.divIcon({
-      html: _wellSvgSmall,
-      iconSize: [20, 28], iconAnchor: [10, 28], className: ''
-    });
-    const iconWell = L.divIcon({
-      html: _wellSvgGold,
-      iconSize: [20, 28], iconAnchor: [10, 28], className: ''
-    });
-    const iconWellRoute = L.divIcon({
-      html: _wellSvgGold,
-      iconSize: [20, 28], iconAnchor: [10, 28], className: ''
-    });
+    const iconVehicleFree = L.divIcon({ html: _truckSvgFree, iconSize: [36,26], iconAnchor: [18,22], className: '' });
+    const iconVehicleBusy = L.divIcon({ html: _truckSvgBusy, iconSize: [36,26], iconAnchor: [18,22], className: '' });
+    const iconVehicle = iconVehicleFree;
+    const iconWellSmall = L.divIcon({ html: _wellSvgSmall, iconSize: [20,28], iconAnchor: [10,28], className: '' });
+    const iconWell      = L.divIcon({ html: _wellSvgGold,  iconSize: [20,28], iconAnchor: [10,28], className: '' });
+    const iconWellRoute = L.divIcon({ html: _wellSvgGold,  iconSize: [20,28], iconAnchor: [10,28], className: '' });
 
     // ─── Tab switching ──────────────────────────────────────────────────────────
     function switchTab(name) {
       document.querySelectorAll('.tab').forEach((t, i) => {
-        const tabs = ['rec', 'route', 'multi', 'batch'];
+        const tabs = ['rec','route','multi','batch'];
         t.classList.toggle('active', tabs[i] === name);
       });
       document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
@@ -711,6 +857,18 @@
       if (type === 'info') el.classList.add('loading');
     }
     function clearStatus(id) { setStatus(id, '', ''); }
+
+    // ─── Animated counter ───────────────────────────────────────────────────────
+    function animateCounter(el, from, to, durationMs, fmt) {
+      const start = performance.now();
+      function tick(now) {
+        const p = Math.min((now - start) / durationMs, 1);
+        const eased = 1 - Math.pow(1 - p, 3);
+        el.textContent = fmt(from + (to - from) * eased);
+        if (p < 1) requestAnimationFrame(tick);
+      }
+      requestAnimationFrame(tick);
+    }
 
     // ─── POST helper ────────────────────────────────────────────────────────────
     async function post(path, body) {
@@ -753,11 +911,9 @@
     }
 
     function renderRecommendations(data) {
-      // Store well coords for route rendering
       _wellLon = data.well_lon || 0;
       _wellLat = data.well_lat || 0;
 
-      // Show baseline comparison
       const baselineCard = document.getElementById('baseline-card');
       if (data.baseline) {
         const b = data.baseline;
@@ -765,11 +921,10 @@
         document.getElementById('baseline-meta').textContent =
           `${b.distance_km} км · ETA ${b.eta_minutes} мин`;
 
-        // Compare with top recommendation if available
         if (data.units && data.units.length > 0) {
           const top = data.units[0];
           const distDiff = b.distance_km - top.distance_km;
-          const etaDiff = b.eta_minutes - top.eta_minutes;
+          const etaDiff  = b.eta_minutes - top.eta_minutes;
           const savingEl = document.getElementById('baseline-saving');
           if (distDiff > 0.1 || etaDiff > 1) {
             savingEl.textContent =
@@ -792,50 +947,44 @@
         return;
       }
 
-      const html = data.units.map((u, i) => `
-    <div class="unit-card ${i === 0 ? 'active' : ''}"
-         onclick="showRoute(${u.wialon_id}, this, ${u.pos_lon}, ${u.pos_lat})">
-      <div class="unit-name">
-        ${u.name}
-        <span class="badge badge-score">${(u.score * 100).toFixed(0)}%</span>
-      </div>
-      <div class="unit-meta">
-        <span>📍 ${u.distance_km} км</span>
-        <span>⏱ ETA ${u.eta_minutes} мин</span>
-        <span>${u.free_at_minutes > 0 ? '⏳ занята ' + u.free_at_minutes.toFixed(0) + ' мин' : '✅ свободна'}</span>
-      </div>
-      ${u.reason ? `<div class="unit-reason">${u.reason}</div>` : ''}
-    </div>
-  `).join('');
+      el.innerHTML = data.units.map((u, i) => `
+        <div class="unit-card ${i === 0 ? 'active' : ''}"
+             onclick="showRoute(${u.wialon_id}, this, ${u.pos_lon}, ${u.pos_lat})">
+          <div class="unit-name">
+            ${u.name}
+            <span class="badge badge-score">${(u.score * 100).toFixed(0)}%</span>
+          </div>
+          <div class="unit-meta">
+            <span>📍 ${u.distance_km} км</span>
+            <span>⏱ ETA ${u.eta_minutes} мин</span>
+            <span>${u.free_at_minutes > 0 ? '⏳ занята ' + u.free_at_minutes.toFixed(0) + ' мин' : '✅ свободна'}</span>
+          </div>
+          ${u.reason ? `<div class="unit-reason">${u.reason}</div>` : ''}
+        </div>
+      `).join('');
 
-      el.innerHTML = html;
-
-      // Auto-load route for the best candidate
       const best = data.units[0];
       showRoute(best.wialon_id, el.querySelector('.unit-card'), best.pos_lon, best.pos_lat);
     }
 
     // ─── ROUTE ──────────────────────────────────────────────────────────────────
     async function buildRoute(fromLon, fromLat, toLon, toLat) {
-      // If called from the Route tab
       if (fromLon === undefined) {
         fromLon = parseFloat(document.getElementById('route-from-lon').value);
         fromLat = parseFloat(document.getElementById('route-from-lat').value);
-        toLon = parseFloat(document.getElementById('route-to-lon').value);
-        toLat = parseFloat(document.getElementById('route-to-lat').value);
+        toLon   = parseFloat(document.getElementById('route-to-lon').value);
+        toLat   = parseFloat(document.getElementById('route-to-lat').value);
         setStatus('status-route', 'Строим маршрут…', 'info');
       }
 
       routeLayer.clearLayers();
       markerLayer.clearLayers();
 
-      const body = {
-        from: { lon: fromLon, lat: fromLat },
-        to: { lon: toLon, lat: toLat },
-      };
-
       try {
-        const data = await post('/api/route', body);
+        const data = await post('/api/route', {
+          from: { lon: fromLon, lat: fromLat },
+          to:   { lon: toLon,   lat: toLat   },
+        });
         drawRoute(data, fromLon, fromLat, toLon, toLat);
         clearStatus('status-route');
         document.getElementById('route-info').style.display = 'block';
@@ -852,49 +1001,30 @@
 
       let routeStart = null;
       if (data.coords && data.coords.length > 0) {
-        // Гарантируем что маршрут заканчивается точно на скважине
         const coords = [...data.coords];
-        const lastCoord = coords[coords.length - 1];
-        const distToWell = Math.hypot(lastCoord[0] - toLon, lastCoord[1] - toLat);
-        if (distToWell > 0.0001) {
-          // Последняя точка не совпадает с скважиной — добавляем её
-          coords.push([toLon, toLat]);
-        }
+        const last = coords[coords.length - 1];
+        if (Math.hypot(last[0] - toLon, last[1] - toLat) > 0.0001) coords.push([toLon, toLat]);
 
-        const latlngs = coords.map(c => [c[1], c[0]]);   // [lat, lon]
-        // Отрисовка маршрута с тенью для читаемости
+        const latlngs = coords.map(c => [c[1], c[0]]);
         L.polyline(latlngs, { color: '#1a1a2e', weight: 6, opacity: 0.4 }).addTo(routeLayer);
-        L.polyline(latlngs, {
-          color: '#e94560', weight: 3.5, opacity: 0.95,
-          dashArray: null
-        }).addTo(routeLayer);
-        // Анимированная пунктирная линия поверх маршрута
-        L.polyline(latlngs, {
-          color: '#fff', weight: 2, opacity: 0.3,
-          dashArray: '8, 12'
-        }).addTo(routeLayer);
+        L.polyline(latlngs, { color: '#e94560', weight: 3.5, opacity: 0.95 }).addTo(routeLayer);
+        L.polyline(latlngs, { color: '#fff', weight: 2, opacity: 0.3, dashArray: '8, 12' }).addTo(routeLayer);
 
-        // Подгоняем карту с отступами, включая иконки техники и скважины
-        const allPoints = [[fromLat, fromLon], [toLat, toLon], ...latlngs];
-        map.fitBounds(allPoints, { padding: [60, 60] });
+        map.fitBounds([[fromLat, fromLon], [toLat, toLon], ...latlngs], { padding: [60, 60] });
         routeStart = coords[0];
       }
 
-      // Иконка техники — используем snapped точку если есть
-      const markerLon = (routeStart && routeStart[0]) ? routeStart[0] : fromLon;
-      const markerLat = (routeStart && routeStart[1]) ? routeStart[1] : fromLat;
-      L.marker([markerLat, markerLon], { icon: iconVehicle, zIndexOffset: 500 })
-        .bindPopup(`<b>🚛 Техника</b><br>${markerLon.toFixed(5)}, ${markerLat.toFixed(5)}`)
+      const mLon = (routeStart && routeStart[0]) ? routeStart[0] : fromLon;
+      const mLat = (routeStart && routeStart[1]) ? routeStart[1] : fromLat;
+      L.marker([mLat, mLon], { icon: iconVehicle, zIndexOffset: 500 })
+        .bindPopup(`<b>🚛 Техника</b><br>${mLon.toFixed(5)}, ${mLat.toFixed(5)}`)
         .addTo(markerLayer);
-
-      // Иконка скважины — всегда точно на координатах скважины
       L.marker([toLat, toLon], { icon: iconWell, zIndexOffset: 600 })
         .bindPopup(`<b>🛢️ Скважина</b><br>${toLon.toFixed(5)}, ${toLat.toFixed(5)}`)
         .addTo(markerLayer)
         .openPopup();
     }
 
-    // Show route for a selected vehicle unit (from recommendations)
     async function showRoute(wialionId, cardEl, vLon, vLat) {
       document.querySelectorAll('.unit-card').forEach(c => c.classList.remove('active'));
       if (cardEl) cardEl.classList.add('active');
@@ -908,13 +1038,11 @@
       routeLayer.clearLayers();
       markerLayer.clearLayers();
 
-      const body = {
-        from: { lon: vLon, lat: vLat },
-        to: { lon: _wellLon, lat: _wellLat },
-      };
-
       try {
-        const data = await post('/api/route', body);
+        const data = await post('/api/route', {
+          from: { lon: vLon,   lat: vLat   },
+          to:   { lon: _wellLon, lat: _wellLat },
+        });
         drawRoute(data, vLon, vLat, _wellLon, _wellLat);
         setStatus('status-rec', `Маршрут: ${data.distance_km} км · ${data.time_minutes} мин`, 'ok');
       } catch (e) {
@@ -935,16 +1063,14 @@
         return;
       }
 
-      const body = {
-        task_ids,
-        constraints: {
-          max_total_time_minutes: parseInt(document.getElementById('multi-max-time').value),
-          max_detour_ratio: parseFloat(document.getElementById('multi-detour').value),
-        }
-      };
-
       try {
-        const data = await post('/api/multitask', body);
+        const data = await post('/api/multitask', {
+          task_ids,
+          constraints: {
+            max_total_time_minutes: parseInt(document.getElementById('multi-max-time').value),
+            max_detour_ratio: parseFloat(document.getElementById('multi-detour').value),
+          }
+        });
         renderMultitask(data);
         clearStatus('status-multi');
       } catch (e) {
@@ -955,55 +1081,41 @@
     function renderMultitask(data) {
       const panel = document.getElementById('savings-panel');
       panel.style.display = 'block';
-
-      document.getElementById('savings-pct').textContent =
-        data.savings_percent.toFixed(1) + '%';
+      document.getElementById('savings-pct').textContent = data.savings_percent.toFixed(1) + '%';
       document.getElementById('savings-desc').textContent =
         `${data.strategy_summary.toUpperCase()} · ${data.total_distance_km} км (baseline: ${data.baseline_distance_km} км)`;
-      document.getElementById('savings-reason').textContent =
-        data.reason || '';
+      document.getElementById('savings-reason').textContent = data.reason || '';
 
-      // Draw groups in different colours
-      const colours = ['#e94560', '#64ffda', '#ffd700', '#ff9f43', '#a29bfe'];
+      const colours = ['#e94560','#64ffda','#ffd700','#ff9f43','#a29bfe'];
       multiLayer.clearLayers();
-
       const coords = data.task_coords || {};
       const allLatLngs = [];
 
       data.groups.forEach((group, gi) => {
         const colour = colours[gi % colours.length];
-        const groupLatLngs = [];
-
-        group.forEach((tid) => {
+        const grpLLs = [];
+        group.forEach(tid => {
           const coord = coords[tid];
           if (!coord) return;
           const [lon, lat] = coord;
           allLatLngs.push([lat, lon]);
-          groupLatLngs.push([lat, lon]);
-
+          grpLLs.push([lat, lon]);
           L.marker([lat, lon], {
             icon: L.divIcon({
               html: `<div style="background:${colour};width:12px;height:12px;transform:rotate(45deg);border:2px solid #fff;"></div>`,
-              iconSize: [12, 12], iconAnchor: [6, 6], className: '',
+              iconSize: [12,12], iconAnchor: [6,6], className: '',
             }),
-          })
-            .bindPopup(`<b>${tid}</b><br>Группа ${gi + 1}`)
-            .addTo(multiLayer);
+          }).bindPopup(`<b>${tid}</b><br>Группа ${gi + 1}`).addTo(multiLayer);
         });
-
-        if (groupLatLngs.length > 1) {
-          L.polyline(groupLatLngs, {
-            color: colour, weight: 3, opacity: 0.85, dashArray: '6,4',
-          }).addTo(multiLayer);
+        if (grpLLs.length > 1) {
+          L.polyline(grpLLs, { color: colour, weight: 3, opacity: 0.85, dashArray: '6,4' }).addTo(multiLayer);
         }
       });
 
-      if (allLatLngs.length > 0) {
-        map.fitBounds(allLatLngs, { padding: [40, 40] });
-      }
+      if (allLatLngs.length > 0) map.fitBounds(allLatLngs, { padding: [40,40] });
     }
 
-    // ─── Load all vehicles onto the map ────────────────────────────────────────
+    // ─── Load vehicles ───────────────────────────────────────────────────────────
     async function loadVehicles() {
       try {
         const vehicles = await fetch(API_BASE + '/api/vehicles').then(r => r.json());
@@ -1012,14 +1124,9 @@
           if (!v.lat || !v.lon) return;
           const icon = v.status === 'busy' ? iconVehicleBusy : iconVehicleFree;
           const statusText = v.status === 'busy'
-            ? `занята ещё ${v.free_at_minutes} мин`
-            : 'свободна';
+            ? `занята ещё ${v.free_at_minutes} мин` : 'свободна';
           L.marker([v.lat, v.lon], { icon })
-            .bindPopup(
-              `<b>${v.name}</b><br>` +
-              `${v.registration_plate ? v.registration_plate + '<br>' : ''}` +
-              `${v.avg_speed_kmh} км/ч · ${statusText}`
-            )
+            .bindPopup(`<b>${v.name}</b><br>${v.registration_plate ? v.registration_plate + '<br>' : ''}${v.avg_speed_kmh} км/ч · ${statusText}`)
             .addTo(vehicleLayer);
         });
         console.info(`Vehicles loaded: ${vehicles.length}`);
@@ -1028,16 +1135,21 @@
       }
     }
 
-    // ─── Load all wells onto the map ────────────────────────────────────────────
+    // ─── Load wells (clickable → fill UWI) ──────────────────────────────────────
     async function loadWells() {
       try {
         const wells = await fetch(API_BASE + '/api/wells?limit=500').then(r => r.json());
         wellLayer.clearLayers();
         wells.forEach(w => {
           if (!w.lat || !w.lon) return;
-          L.marker([w.lat, w.lon], { icon: iconWellSmall })
-            .bindPopup(`<b>${w.name}</b><br>${w.uwi}`)
-            .addTo(wellLayer);
+          const marker = L.marker([w.lat, w.lon], { icon: iconWellSmall });
+          marker.bindPopup(
+            `<b>🛢️ ${w.name || w.uwi}</b><br>` +
+            `${w.uwi}<br>` +
+            `<span class="well-fill-hint" onclick="fillWellUWI('${w.uwi}',${w.lon},${w.lat})">` +
+            `→ Использовать в рекомендациях</span>`
+          );
+          marker.addTo(wellLayer);
         });
         console.info(`Wells loaded: ${wells.length}`);
       } catch (e) {
@@ -1045,22 +1157,29 @@
       }
     }
 
-    // ─── Load orders into dropdown ───────────────────────────────────────────────
+    // Fill UWI from map click
+    function fillWellUWI(uwi, lon, lat) {
+      document.getElementById('rec-uwi').value = uwi;
+      switchTab('rec');
+      map.closePopup();
+      // Flash the input
+      const inp = document.getElementById('rec-uwi');
+      inp.style.borderColor = '#64ffda';
+      setTimeout(() => { inp.style.borderColor = ''; }, 1200);
+    }
+
+    // ─── Load orders ─────────────────────────────────────────────────────────────
     async function loadOrders() {
       const loadingEl = document.getElementById('orders-loading');
-      const selectEl = document.getElementById('rec-order-select');
+      const selectEl  = document.getElementById('rec-order-select');
       loadingEl.style.display = 'block';
       try {
         const orders = await fetch(API_BASE + '/api/orders').then(r => r.json());
         _ordersCache = {};
         orders.forEach(o => { _ordersCache[o.task_id] = o; });
-
-        // Populate dropdown
         selectEl.innerHTML = '<option value="">— выбрать заявку —</option>';
         orders.forEach(o => {
-          const label = `${o.task_id}` +
-            (o.task_type ? ` · ${o.task_type}` : '') +
-            ` [${o.priority}]`;
+          const label = `${o.task_id}` + (o.task_type ? ` · ${o.task_type}` : '') + ` [${o.priority}]`;
           const opt = document.createElement('option');
           opt.value = o.task_id;
           opt.textContent = label;
@@ -1075,45 +1194,58 @@
       }
     }
 
-    // ─── Fill form fields from selected order ───────────────────────────────────
     function fillOrderFields(taskId) {
       if (!taskId) return;
       const o = _ordersCache[taskId];
       if (!o) return;
-
-      document.getElementById('rec-task-id').value = o.task_id;
-      document.getElementById('rec-uwi').value = o.destination_uwi || '';
-      document.getElementById('rec-duration').value = o.planned_duration_hours || 4;
-
-      const priorityMap = { high: 'high', medium: 'medium', low: 'low' };
-      const sel = document.getElementById('rec-priority');
-      sel.value = priorityMap[o.priority] || 'medium';
-
+      document.getElementById('rec-task-id').value   = o.task_id;
+      document.getElementById('rec-uwi').value        = o.destination_uwi || '';
+      document.getElementById('rec-duration').value   = o.planned_duration_hours || 4;
+      document.getElementById('rec-priority').value   = o.priority || 'medium';
       if (o.task_type) document.getElementById('rec-task-type').value = o.task_type;
-
       if (o.planned_start) {
-        // Convert ISO string to datetime-local format (YYYY-MM-DDTHH:MM)
         const dt = new Date(o.planned_start);
         const pad = n => String(n).padStart(2, '0');
-        const local = `${dt.getFullYear()}-${pad(dt.getMonth() + 1)}-${pad(dt.getDate())}` +
-          `T${pad(dt.getHours())}:${pad(dt.getMinutes())}`;
-        document.getElementById('rec-start').value = local;
+        document.getElementById('rec-start').value =
+          `${dt.getFullYear()}-${pad(dt.getMonth()+1)}-${pad(dt.getDate())}T${pad(dt.getHours())}:${pad(dt.getMinutes())}`;
       }
     }
 
-    // ─── KPI Dashboard ───────────────────────────────────────────────────────────
+    // ─── KPI Dashboard + mini donut ──────────────────────────────────────────────
     async function loadStats() {
       try {
         const data = await fetch(API_BASE + '/api/stats').then(r => r.json());
 
         document.getElementById('kpi-vehicles').textContent =
           `${data.vehicle_count} / ${data.free_vehicle_count}`;
-        document.getElementById('kpi-orders').textContent =
-          data.order_count ?? '—';
+        document.getElementById('kpi-orders').textContent = data.order_count ?? '—';
         document.getElementById('kpi-sla').textContent =
           data.sla_compliance_pct != null ? `${data.sla_compliance_pct}%` : '—';
+
+        // Fix: savings is positive, show without leading minus
         document.getElementById('kpi-savings').textContent =
-          data.estimated_savings_km != null ? `−${data.estimated_savings_km} км` : '—';
+          data.estimated_savings_km != null ? `${data.estimated_savings_km} км` : '—';
+        document.getElementById('kpi-fuel').textContent =
+          data.estimated_savings_fuel_litres != null ? `${data.estimated_savings_fuel_litres} л` : '—';
+        document.getElementById('kpi-tenge').textContent =
+          data.estimated_savings_tenge != null
+            ? `${(data.estimated_savings_tenge / 1000).toFixed(1)}k` : '—';
+
+        // Graph stats
+        if (data.graph_nodes) {
+          document.getElementById('kpi-graph-nodes').textContent = data.graph_nodes.toLocaleString('ru');
+          document.getElementById('kpi-graph-edges').textContent = data.graph_edges.toLocaleString('ru');
+        }
+
+        if (data.manual_dispatch_hours_saved) {
+          document.getElementById('manual-hours-hint').textContent =
+            `−${data.manual_dispatch_hours_saved}ч ручной работы`;
+        }
+
+        // Update donut chart
+        const free = data.free_vehicle_count || 0;
+        const busy = (data.vehicle_count || 0) - free;
+        updateFleetChart(free, busy);
 
         console.info('Stats loaded:', data);
       } catch (e) {
@@ -1121,10 +1253,43 @@
       }
     }
 
+    function initFleetChart() {
+      const ctx = document.getElementById('fleet-chart').getContext('2d');
+      _fleetChart = new Chart(ctx, {
+        type: 'doughnut',
+        data: {
+          datasets: [{
+            data: [1, 0],
+            backgroundColor: ['#2ecc71', '#e94560'],
+            borderColor: '#16213e',
+            borderWidth: 2,
+          }]
+        },
+        options: {
+          cutout: '68%',
+          plugins: { legend: { display: false }, tooltip: { enabled: false } },
+          animation: { duration: 600 },
+        }
+      });
+    }
+
+    function updateFleetChart(free, busy) {
+      if (!_fleetChart) return;
+      _fleetChart.data.datasets[0].data = [free, busy];
+      _fleetChart.update();
+    }
+
     // ─── BATCH PLANNING ──────────────────────────────────────────────────────────
+    const ROUTE_COLORS = [
+      '#e94560','#64ffda','#ffd700','#ff9f43','#a29bfe',
+      '#fd79a8','#00cec9','#6c5ce7','#fdcb6e','#55efc4',
+      '#74b9ff','#fab1a0','#81ecec','#dfe6e9','#b2bec3',
+    ];
+
     async function runBatch() {
-      setStatus('status-batch', 'OR-Tools решает задачу…', 'info');
-      document.getElementById('batch-results').innerHTML = '';
+      setStatus('status-batch', 'OR-Tools решает задачу VRP…', 'info');
+      document.getElementById('batch-savings').style.display = 'none';
+      document.getElementById('batch-route-list').innerHTML = '';
       batchLayer.clearLayers();
 
       const rawIds = document.getElementById('batch-ids').value.trim();
@@ -1137,14 +1302,12 @@
         return;
       }
 
-      const body = {
-        task_ids: taskIds,
-        time_limit_seconds: parseInt(document.getElementById('batch-timelimit').value),
-        use_greedy_baseline: true,
-      };
-
       try {
-        const data = await post('/api/batch', body);
+        const data = await post('/api/batch', {
+          task_ids: taskIds,
+          time_limit_seconds: parseInt(document.getElementById('batch-timelimit').value),
+          use_greedy_baseline: true,
+        });
         renderBatchResults(data);
         clearStatus('status-batch');
       } catch (e) {
@@ -1153,15 +1316,12 @@
     }
 
     function renderBatchResults(data) {
-      const ROUTE_COLORS = [
-        '#e94560', '#64ffda', '#ffd700', '#ff9f43', '#a29bfe',
-        '#fd79a8', '#00cec9', '#6c5ce7', '#fdcb6e', '#55efc4',
-      ];
-
       batchLayer.clearLayers();
       const allLatLngs = [];
 
-      (data.routes || []).forEach((route, ri) => {
+      // Draw routes with staggered animation
+      const routes = data.routes || [];
+      routes.forEach((route, ri) => {
         const color = ROUTE_COLORS[ri % ROUTE_COLORS.length];
         const stepCoords = [];
 
@@ -1169,57 +1329,78 @@
           if (step.lon && step.lat) {
             stepCoords.push([step.lat, step.lon]);
             allLatLngs.push([step.lat, step.lon]);
-
-            L.circleMarker([step.lat, step.lon], {
-              radius: 7,
-              color: '#fff',
-              weight: 1.5,
-              fillColor: color,
-              fillOpacity: 0.9,
-            })
-              .bindPopup(
-                `<b>${step.task_id}</b><br>` +
-                `${route.vehicle_name || 'Машина'}<br>` +
-                `Прибытие: ${Math.round(step.arrival_minutes)} мин`
-              )
-              .addTo(batchLayer);
           }
         });
 
-        if (stepCoords.length > 1) {
-          L.polyline(stepCoords, {
-            color: '#1a1a2e', weight: 5, opacity: 0.35,
-          }).addTo(batchLayer);
-          L.polyline(stepCoords, {
-            color, weight: 2.5, opacity: 0.9, dashArray: '6,4',
-          }).addTo(batchLayer);
-        }
+        // Staggered draw: each route appears 200ms after previous
+        setTimeout(() => {
+          (route.steps || []).forEach(step => {
+            if (!step.lon || !step.lat) return;
+            L.circleMarker([step.lat, step.lon], {
+              radius: 6, color: '#fff', weight: 1.5,
+              fillColor: color, fillOpacity: 0.9,
+            })
+              .bindPopup(
+                `<b>${step.task_id}</b><br>` +
+                `<span style="color:#8892b0">${route.vehicle_name || 'Машина'}</span><br>` +
+                `⏱ Прибытие: ${Math.round(step.arrival_minutes)} мин`
+              )
+              .addTo(batchLayer);
+          });
+
+          if (stepCoords.length > 1) {
+            L.polyline(stepCoords, { color: '#1a1a2e', weight: 5, opacity: 0.3 }).addTo(batchLayer);
+            L.polyline(stepCoords, { color, weight: 2.5, opacity: 0.9, dashArray: '6,4' }).addTo(batchLayer);
+          }
+        }, ri * 200);
       });
 
-      if (allLatLngs.length > 0) {
-        map.fitBounds(allLatLngs, { padding: [50, 50] });
+      // Fit bounds after all routes drawn
+      setTimeout(() => {
+        if (allLatLngs.length > 0) map.fitBounds(allLatLngs, { padding: [50, 50] });
+      }, routes.length * 200 + 100);
+
+      // Show savings panel with animation
+      const savingsEl = document.getElementById('batch-savings');
+      savingsEl.style.display = 'block';
+
+      const totalKm = data.total_distance_km || 0;
+      const kmEl = document.getElementById('bs-km');
+      animateCounter(kmEl, 0, totalKm, 800, v => v.toFixed(1));
+
+      const routesEl = document.getElementById('bs-routes');
+      animateCounter(routesEl, 0, routes.length, 600, v => Math.round(v));
+
+      document.getElementById('bs-status').textContent =
+        (data.solver_status || 'UNKNOWN').toUpperCase();
+
+      // Savings bar
+      if (data.savings_percent != null && data.savings_percent > 0) {
+        const pct = Math.min(data.savings_percent, 100);
+        document.getElementById('bs-savings-label').textContent =
+          `−${data.savings_percent.toFixed(1)}% vs greedy`;
+        setTimeout(() => {
+          document.getElementById('bs-bar').style.width = pct + '%';
+        }, 400);
       }
 
-      const savings = data.savings_percent != null
-        ? `<span style="color:#64ffda;font-weight:700">−${data.savings_percent}% vs greedy</span>`
-        : '';
+      // Unassigned warning
       const unassigned = (data.unassigned_tasks || []).length;
 
-      document.getElementById('batch-results').innerHTML = `
-        <div style="background:#0a3d2e;border:1px solid #0e5c45;border-radius:6px;padding:10px;margin-bottom:8px;">
-          <div style="font-size:16px;font-weight:700;color:#64ffda;">
-            ${data.solver_status?.toUpperCase()} ${savings}
-          </div>
-          <div style="color:#8892b0;margin-top:4px;">
-            ${(data.routes || []).length} маршрутов · ${data.total_distance_km} км общий пробег
-            ${unassigned > 0 ? ` · <span style="color:#e94560">${unassigned} не назначено</span>` : ' · все назначены'}
-          </div>
+      // Route list
+      const listEl = document.getElementById('batch-route-list');
+      listEl.innerHTML = `
+        <div style="padding:4px 0 6px;font-size:10px;color:#8892b0;">
+          ${routes.length} маршрутов · ${totalKm} км общий пробег
+          ${unassigned > 0
+            ? `· <span style="color:#e94560">${unassigned} не назначено</span>`
+            : '· <span style="color:#2ecc71">все назначены ✓</span>'}
         </div>
-        ${(data.routes || []).map((r, i) => `
-          <div style="display:flex;align-items:center;gap:8px;margin-bottom:4px;font-size:11px;">
-            <div style="width:10px;height:10px;border-radius:50%;background:${ROUTE_COLORS[i % ROUTE_COLORS.length]};flex-shrink:0;"></div>
-            <span style="color:#ccd6f6;">${r.vehicle_name || r.vehicle_id}</span>
-            <span style="color:#8892b0;">${r.steps?.length || 0} заявок · ${r.total_distance_km?.toFixed(1)} км</span>
+        ${routes.map((r, i) => `
+          <div class="batch-route-item">
+            <div class="batch-color-dot" style="background:${ROUTE_COLORS[i % ROUTE_COLORS.length]}"></div>
+            <div class="batch-vname">${r.vehicle_name || r.vehicle_id}</div>
+            <div class="batch-vmeta">${r.steps?.length || 0} заявок · ${r.total_distance_km?.toFixed(1)} км</div>
           </div>
         `).join('')}
       `;
@@ -1227,72 +1408,73 @@
 
     // ─── Health check on load ────────────────────────────────────────────────────
     window.addEventListener('load', async () => {
+      initFleetChart();
+
       try {
         const resp = await fetch(API_BASE + '/health');
         const data = await resp.json();
         if (data.status === 'ok') {
           console.info(`API OK: ${data.graph_nodes} nodes, ${data.graph_edges} edges`);
-        } else {
-          console.warn('API degraded:', data);
         }
       } catch (e) {
         console.warn('API not reachable:', e.message);
       }
 
-      // Load map data, orders and KPI stats in parallel
       await Promise.all([loadVehicles(), loadWells(), loadOrders(), loadStats()]);
     });
 
     // ─── Demo scenarios ─────────────────────────────────────────────────────────
     const DEMO_SCENARIOS = {
       1: {
-        // Сценарий 1: Срочная high-priority заявка
         tab: 'rec',
         fill: () => {
-          // Use first available order from cache if loaded, else hardcoded
           const ids = Object.keys(_ordersCache);
-          const highPriority = ids.find(id => _ordersCache[id]?.priority === 'high');
-          const taskId = highPriority || ids[0] || 'G000002';
+          const taskId = ids.find(id => _ordersCache[id]?.priority === 'high') || ids[0] || 'G000002';
           const order = _ordersCache[taskId];
-          document.getElementById('rec-task-id').value = taskId;
-          document.getElementById('rec-priority').value = 'high';
-          document.getElementById('rec-uwi').value = order?.destination_uwi || 'JET_4416';
-          document.getElementById('rec-start').value = '2025-07-30T08:00';
-          document.getElementById('rec-duration').value = '4';
-          document.getElementById('rec-task-type').value = order?.task_type || '';
+          document.getElementById('rec-task-id').value    = taskId;
+          document.getElementById('rec-priority').value   = 'high';
+          document.getElementById('rec-uwi').value        = order?.destination_uwi || 'JET_4416';
+          document.getElementById('rec-start').value      = '2025-07-30T08:00';
+          document.getElementById('rec-duration').value   = '4';
+          document.getElementById('rec-task-type').value  = order?.task_type || '';
           document.getElementById('rec-order-select').value = taskId;
         },
         action: getRecommendations
       },
       2: {
-        // Сценарий 2: medium-priority, сравнение baseline vs оптимизированный
         tab: 'rec',
         fill: () => {
           const ids = Object.keys(_ordersCache);
-          const medPriority = ids.find(id => _ordersCache[id]?.priority === 'medium');
-          const taskId = medPriority || ids[1] || 'G000033';
+          const taskId = ids.find(id => _ordersCache[id]?.priority === 'medium') || ids[1] || 'G000033';
           const order = _ordersCache[taskId];
-          document.getElementById('rec-task-id').value = taskId;
-          document.getElementById('rec-priority').value = 'medium';
-          document.getElementById('rec-uwi').value = order?.destination_uwi || 'JET_4555';
-          document.getElementById('rec-start').value = '2025-07-30T08:00';
-          document.getElementById('rec-duration').value = '6';
-          document.getElementById('rec-task-type').value = order?.task_type || '';
+          document.getElementById('rec-task-id').value    = taskId;
+          document.getElementById('rec-priority').value   = 'medium';
+          document.getElementById('rec-uwi').value        = order?.destination_uwi || 'JET_4555';
+          document.getElementById('rec-start').value      = '2025-07-30T08:00';
+          document.getElementById('rec-duration').value   = '6';
+          document.getElementById('rec-task-type').value  = order?.task_type || '';
           document.getElementById('rec-order-select').value = taskId;
         },
         action: getRecommendations
       },
       3: {
-        // Сценарий 3: 3 заявки в одном районе → multitask объединение
         tab: 'multi',
         fill: () => {
           const ids = Object.keys(_ordersCache);
-          const selected = ids.slice(0, 3).join(', ') || 'G000004, G000005, G000006';
-          document.getElementById('multi-ids').value = selected;
-          document.getElementById('multi-max-time').value = '480';
-          document.getElementById('multi-detour').value = '1.3';
+          document.getElementById('multi-ids').value       = ids.slice(0, 3).join(', ') || 'G000004, G000005, G000006';
+          document.getElementById('multi-max-time').value  = '480';
+          document.getElementById('multi-detour').value    = '1.3';
         },
         action: evalMultitask
+      },
+      4: {
+        tab: 'batch',
+        fill: () => {
+          // All orders — leave batch-ids empty
+          document.getElementById('batch-ids').value      = '';
+          document.getElementById('batch-timelimit').value = '30';
+        },
+        action: runBatch
       },
     };
 
@@ -1300,12 +1482,8 @@
       const scenario = DEMO_SCENARIOS[num];
       if (!scenario) return;
       switchTab(scenario.tab);
-      // Wait a tick for tab to render, then fill and run
       await new Promise(r => setTimeout(r, 50));
-      // Ensure orders are loaded for demo scenarios 1 and 2
-      if (Object.keys(_ordersCache).length === 0) {
-        await loadOrders();
-      }
+      if (Object.keys(_ordersCache).length === 0) await loadOrders();
       scenario.fill();
       await scenario.action();
     }
