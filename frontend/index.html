@@ -773,9 +773,24 @@
 
     <!-- ── Tab: Multi-stop ── -->
     <div id="tab-multi" class="tab-content">
-      <h2>Список заявок (через запятую)</h2>
+      <h2>Готовые демо-группы</h2>
+      <div style="padding:0 16px 8px;display:flex;flex-direction:column;gap:5px;">
+        <button class="btn btn-secondary" style="margin:0;text-align:left;font-size:11px;padding:7px 10px;"
+          onclick="fillMultiDemo('G000042, G000046, G000049', '3 заявки → одна скважина JET_0511')">
+          🎯 Группа 1 — 3 заявки на скв. JET_0511 <span style="color:#64ffda">(одна точка)</span>
+        </button>
+        <button class="btn btn-secondary" style="margin:0;text-align:left;font-size:11px;padding:7px 10px;"
+          onclick="fillMultiDemo('G000026, G000043, G000051, G000056', '4 заявки → одна скважина JET_4093')">
+          🎯 Группа 2 — 4 заявки на скв. JET_4093 <span style="color:#64ffda">(одна точка)</span>
+        </button>
+        <button class="btn btn-secondary" style="margin:0;text-align:left;font-size:11px;padding:7px 10px;"
+          onclick="fillMultiDemo('G000009, G000017, G000021', '3 заявки → одна скважина JET_4831')">
+          🎯 Группа 3 — 3 заявки на скв. JET_4831 <span style="color:#64ffda">(одна точка)</span>
+        </button>
+      </div>
+      <h2>Или введите вручную</h2>
       <div class="form-group">
-        <textarea id="multi-ids" rows="3" placeholder="G000004, G000005, G000006"></textarea>
+        <textarea id="multi-ids" rows="2" placeholder="G000004, G000005, G000006"></textarea>
       </div>
       <div class="form-group">
         <label>Макс. время выезда (мин)</label>
@@ -1600,6 +1615,16 @@
         action: runBatch
       },
     };
+
+    function fillMultiDemo(ids, label) {
+      document.getElementById('multi-ids').value = ids;
+      document.getElementById('multi-max-time').value = '480';
+      document.getElementById('multi-detour').value = '1.3';
+      const st = document.getElementById('status-multi');
+      st.textContent = `Выбрана группа: ${label}`;
+      st.className = 'status info';
+      st.style.display = 'block';
+    }
 
     async function runDemo(num) {
       const scenario = DEMO_SCENARIOS[num];
