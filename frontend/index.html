@@ -516,6 +516,107 @@
       cursor: pointer;
     }
     .well-fill-hint:hover { text-decoration: underline; }
+
+    /* ── Chat tab ── */
+    #tab-chat { display: flex; flex-direction: column; height: 420px; }
+
+    #chat-messages {
+      flex: 1;
+      overflow-y: auto;
+      padding: 10px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .chat-msg {
+      max-width: 88%;
+      padding: 8px 11px;
+      border-radius: 10px;
+      font-size: 12px;
+      line-height: 1.5;
+      word-break: break-word;
+      animation: fadeIn 0.2s ease;
+    }
+
+    .chat-msg.user {
+      align-self: flex-end;
+      background: #0f3460;
+      color: #ccd6f6;
+      border-bottom-right-radius: 3px;
+    }
+
+    .chat-msg.assistant {
+      align-self: flex-start;
+      background: #0a3d2e;
+      color: #64ffda;
+      border-bottom-left-radius: 3px;
+      border: 1px solid #0e5c45;
+    }
+
+    .chat-msg.thinking {
+      align-self: flex-start;
+      background: #16213e;
+      color: #8892b0;
+      border: 1px dashed #1a4a80;
+      font-style: italic;
+    }
+
+    #chat-input-row {
+      display: flex;
+      gap: 6px;
+      padding: 8px 14px 10px;
+      border-top: 1px solid #0f3460;
+    }
+
+    #chat-input {
+      flex: 1;
+      background: #0f3460;
+      border: 1px solid #1a4a80;
+      border-radius: 6px;
+      color: #ccd6f6;
+      padding: 7px 10px;
+      font-size: 12px;
+      outline: none;
+      resize: none;
+      height: 36px;
+    }
+
+    #chat-input:focus { border-color: #e94560; }
+
+    #chat-send {
+      background: #e94560;
+      color: #fff;
+      border: none;
+      border-radius: 6px;
+      padding: 0 14px;
+      font-size: 16px;
+      cursor: pointer;
+      transition: background 0.15s;
+    }
+
+    #chat-send:hover { background: #c73652; }
+    #chat-send:disabled { background: #555; cursor: default; }
+
+    .chat-quick-btns {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px;
+      padding: 0 14px 6px;
+    }
+
+    .chat-quick-btn {
+      background: #0f3460;
+      color: #8892b0;
+      border: 1px solid #1a4a80;
+      border-radius: 12px;
+      padding: 3px 9px;
+      font-size: 10px;
+      cursor: pointer;
+      transition: color 0.15s, border-color 0.15s;
+    }
+
+    .chat-quick-btn:hover { color: #ccd6f6; border-color: #e94560; }
   </style>
 </head>
 
@@ -588,6 +689,7 @@
       <div class="tab" onclick="switchTab('route')">Маршрут</div>
       <div class="tab" onclick="switchTab('multi')">Мульти-стоп</div>
       <div class="tab" onclick="switchTab('batch')">Смена</div>
+      <div class="tab" onclick="switchTab('chat')" style="color:#64ffda;">🤖 Чат</div>
     </div>
 
     <!-- ── Tab: Recommendations ── -->
@@ -733,6 +835,27 @@
       </div>
 
       <div id="batch-route-list"></div>
+    </div>
+
+    <!-- ── Tab: Chat ── -->
+    <div id="tab-chat" class="tab-content">
+      <div id="chat-messages">
+        <div class="chat-msg assistant">
+          Привет! Я ассистент диспетчера ИС УТО. Могу помочь с подбором техники,
+          рассказать о состоянии парка или найти подходящие заявки.
+          Спрашивайте на русском языке.
+        </div>
+      </div>
+      <div class="chat-quick-btns">
+        <button class="chat-quick-btn" onclick="chatQuick('Сколько машин свободно прямо сейчас?')">🚛 Свободные машины</button>
+        <button class="chat-quick-btn" onclick="chatQuick('Покажи список активных заявок')">📋 Заявки</button>
+        <button class="chat-quick-btn" onclick="chatQuick('Назначь технику на заявку G000002, скважина JET_4416, приоритет high, 4 часа')">⚡ Срочная заявка</button>
+        <button class="chat-quick-btn" onclick="chatQuick('Какова экономия по сравнению с ручным планированием?')">📊 Экономия</button>
+      </div>
+      <div id="chat-input-row">
+        <textarea id="chat-input" placeholder="Введите вопрос…" onkeydown="chatKeydown(event)"></textarea>
+        <button id="chat-send" onclick="sendChat()">➤</button>
+      </div>
     </div>
 
   </div>
@@ -1486,6 +1609,106 @@
       if (Object.keys(_ordersCache).length === 0) await loadOrders();
       scenario.fill();
       await scenario.action();
+    }
+
+    // ─── Chat assistant ────────────────────────────────────────────────────────
+
+    let _chatHistory = [];
+
+    function chatKeydown(e) {
+      if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendChat(); }
+    }
+
+    function chatQuick(text) {
+      document.getElementById('chat-input').value = text;
+      sendChat();
+    }
+
+    function _appendMsg(role, text) {
+      const box = document.getElementById('chat-messages');
+      const div = document.createElement('div');
+      div.className = `chat-msg ${role}`;
+      div.textContent = text;
+      box.appendChild(div);
+      box.scrollTop = box.scrollHeight;
+      return div;
+    }
+
+    async function sendChat() {
+      const input = document.getElementById('chat-input');
+      const sendBtn = document.getElementById('chat-send');
+      const message = input.value.trim();
+      if (!message) return;
+
+      input.value = '';
+      sendBtn.disabled = true;
+
+      _appendMsg('user', message);
+      const thinkingEl = _appendMsg('thinking', '⟳ Думаю…');
+
+      try {
+        const res = await fetch(`${API_BASE}/api/chat`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ message, history: _chatHistory }),
+        });
+        const data = await res.json();
+
+        thinkingEl.remove();
+
+        const reply = data.reply || 'Нет ответа';
+        _appendMsg('assistant', reply);
+
+        // Update history for context
+        _chatHistory.push({ role: 'user', content: message });
+        _chatHistory.push({ role: 'assistant', content: reply });
+        if (_chatHistory.length > 20) _chatHistory = _chatHistory.slice(-20);
+
+        // Show recommendations on map if present
+        if (data.map_data?.type === 'recommendations') {
+          _renderChatMapData(data.map_data);
+        }
+
+      } catch (err) {
+        thinkingEl.remove();
+        _appendMsg('assistant', `Ошибка: ${err.message}`);
+      } finally {
+        sendBtn.disabled = false;
+        input.focus();
+      }
+    }
+
+    function _renderChatMapData(md) {
+      // Reuse existing recommendation rendering logic
+      routeLayer.clearLayers();
+      markerLayer.clearLayers();
+
+      // Well marker
+      if (md.well_lon && md.well_lat) {
+        _wellLon = md.well_lon;
+        _wellLat = md.well_lat;
+        L.marker([md.well_lat, md.well_lon], {
+          icon: L.divIcon({ className: '', html: _wellSvgGold, iconSize: [20, 28], iconAnchor: [10, 28] }),
+        }).bindPopup(`<b>Скважина</b>`).addTo(markerLayer);
+      }
+
+      // Vehicle markers
+      (md.units || []).forEach((u, i) => {
+        if (!u.pos_lon || !u.pos_lat) return;
+        const color = ['#64ffda','#ffd700','#a29bfe'][i] || '#fff';
+        const label = `<div style="
+          background:${color};color:#000;font-weight:700;border-radius:50%;
+          width:18px;height:18px;display:flex;align-items:center;justify-content:center;
+          font-size:11px;border:2px solid #fff;box-shadow:0 0 4px rgba(0,0,0,.5);">${i+1}</div>`;
+        L.marker([u.pos_lat, u.pos_lon], {
+          icon: L.divIcon({ className: '', html: label, iconSize: [18,18], iconAnchor: [9,9] }),
+        }).bindPopup(`<b>${u.name}</b><br>${u.distance_km} км · ETA ${u.eta_minutes} мин<br><i>${u.reason}</i>`)
+          .addTo(markerLayer);
+      });
+
+      if (md.well_lat && md.well_lon) {
+        map.setView([md.well_lat, md.well_lon], 12);
+      }
     }
   </script>
 </body>
