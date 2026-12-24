@@ -476,7 +476,7 @@ for i, row in enumerate(rows):
                   fill=clr, font_size=Pt(12), color=txt_color,
                   align=PP_ALIGN.CENTER)
 
-add_text_box(s, "Цифры из GET /api/stats на реальных данных БД организаторов (mock_uto @ 95.47.96.41)",
+add_text_box(s, "Цифры из GET /api/stats на реальных данных БД организаторов (mock_uto @ <DB_HOST>)",
              Inches(0.5), Inches(6.6), Inches(12.3), Inches(0.4),
              font_size=Pt(11), color=LIGHT_GREY, align=PP_ALIGN.CENTER)
 
