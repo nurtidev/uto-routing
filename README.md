@@ -2,18 +2,6 @@
 
 > **Хакатон:** Astana Hub | Месторождение Жетыбай (Мангистауская обл.) | Пилот: 126 машин, 55 заявок
 
-## Живое демо
-
-| Ссылка | Описание |
-|---|---|
-| **[uto-routing-production.up.railway.app](https://uto-routing-production.up.railway.app)** | Интерактивная карта + чат-ассистент |
-| **[uto-routing-production.up.railway.app/docs](https://uto-routing-production.up.railway.app/docs)** | Swagger UI — все API |
-| **[uto-routing-production.up.railway.app/health](https://uto-routing-production.up.railway.app/health)** | Health check |
-
-> Данные — реальная БД организаторов, read-only доступ.
-
----
-
 ## Что делает система
 
 **Проблема:** Диспетчер вручную назначает машины на заявки — 3 минуты на заявку × 55 заявок = почти 3 часа на планирование одной смены. При этом не учитываются реальные расстояния по дорогам, будущая занятость техники и возможность объединить близкие заявки в один рейс.
@@ -67,7 +55,7 @@ uvicorn app.main:app --reload --port 8000
 ### 1. Чат-ассистент диспетчера (новый)
 
 ```bash
-curl -X POST https://uto-routing-production.up.railway.app/api/chat \
+curl -X POST http://localhost:8000/api/chat \
   -H "Content-Type: application/json" \
   -d '{"message": "Сколько машин свободно прямо сейчас?", "history": []}'
 ```
@@ -82,7 +70,7 @@ curl -X POST https://uto-routing-production.up.railway.app/api/chat \
 Запрос с назначением техники:
 
 ```bash
-curl -X POST https://uto-routing-production.up.railway.app/api/chat \
+curl -X POST http://localhost:8000/api/chat \
   -H "Content-Type: application/json" \
   -d '{
     "message": "Назначь технику на заявку G000002, скважина JET_4416, приоритет высокий, 4 часа",
@@ -111,7 +99,7 @@ curl -X POST https://uto-routing-production.up.railway.app/api/chat \
 ### 2. KPI дашборд
 
 ```bash
-curl https://uto-routing-production.up.railway.app/api/stats
+curl http://localhost:8000/api/stats
 ```
 
 ```json
@@ -131,7 +119,7 @@ curl https://uto-routing-production.up.railway.app/api/stats
 ### 3. Список заявок из БД
 
 ```bash
-curl https://uto-routing-production.up.railway.app/api/orders
+curl http://localhost:8000/api/orders
 ```
 
 Возвращает реальные заявки из `dcm.records` (TRS_ORDER):
@@ -147,7 +135,7 @@ curl https://uto-routing-production.up.railway.app/api/orders
 ### 4. Топ-3 машины для заявки
 
 ```bash
-curl -X POST https://uto-routing-production.up.railway.app/api/recommendations \
+curl -X POST http://localhost:8000/api/recommendations \
   -H "Content-Type: application/json" \
   -d '{
     "task_id": "G000002",
@@ -184,7 +172,7 @@ curl -X POST https://uto-routing-production.up.railway.app/api/recommendations \
 ### 5. Кратчайший маршрут по графу дорог
 
 ```bash
-curl -X POST https://uto-routing-production.up.railway.app/api/route \
+curl -X POST http://localhost:8000/api/route \
   -H "Content-Type: application/json" \
   -d '{
     "from_point": {"lon": 56.10, "lat": 46.65},
@@ -199,7 +187,7 @@ curl -X POST https://uto-routing-production.up.railway.app/api/route \
 ### 6. Объединение заявок в один рейс
 
 ```bash
-curl -X POST https://uto-routing-production.up.railway.app/api/multitask \
+curl -X POST http://localhost:8000/api/multitask \
   -H "Content-Type: application/json" \
   -d '{
     "task_ids": ["G000004", "G000005", "G000006"],
@@ -223,7 +211,7 @@ curl -X POST https://uto-routing-production.up.railway.app/api/multitask \
 ### 7. Пакетное планирование смены (OR-Tools VRPTW)
 
 ```bash
-curl -X POST https://uto-routing-production.up.railway.app/api/batch \
+curl -X POST http://localhost:8000/api/batch \
   -H "Content-Type: application/json" \
   -d '{
     "task_ids": [],
@@ -239,7 +227,7 @@ curl -X POST https://uto-routing-production.up.railway.app/api/batch \
 ### 8. Обновление GPS-позиций флота
 
 ```bash
-curl -X POST https://uto-routing-production.up.railway.app/api/fleet/refresh
+curl -X POST http://localhost:8000/api/fleet/refresh
 ```
 
 ```json
